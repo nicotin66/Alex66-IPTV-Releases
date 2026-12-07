@@ -206,6 +206,11 @@
 
   <!-- TAB 1: LISTE GONDER -->
   <div id="tab-list" class="card">
+    <input id="backupFileInput" type="file" accept=".json,application/json,.txt" class="hidden" onchange="handleBackupFile(event)" />
+    <button class="btn secondary" style="margin-top:0; margin-bottom:14px; border-color:#34d399; color:#6ee7b7;" onclick="document.getElementById('backupFileInput').click()">
+      📂 Yedek Dosyası (.json) Seç &amp; TV'ye Gönder
+    </button>
+
     <div class="subtabs">
       <button class="tab-btn active" id="subXtBtn" onclick="switchSource('xtream')">Xtream Codes</button>
       <button class="tab-btn" id="subM3uBtn" onclick="switchSource('m3u')">M3U URL</button>
@@ -366,6 +371,51 @@
       var m3uUrl = document.getElementById('m3uUrl').value.trim();
       if (!m3uUrl) return showToast('M3U adresi girin');
       sendCommand({ type: 'm3u', name: name, m3uUrl: m3uUrl });
+    }
+
+    function handleBackupFile(evt) {
+      var file = evt.target && evt.target.files && evt.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function() {
+        try {
+          var raw = String(reader.result || '').trim();
+          if (raw.indexOf('ALEX66:') === 0) {
+            raw = decodeURIComponent(escape(atob(raw.slice(7))));
+          }
+          var data = JSON.parse(raw);
+          var profiles = Array.isArray(data.profiles) ? data.profiles : [];
+          if (profiles.length === 0) return showToast('Yedekte profil bulunamadı');
+          var p = profiles.find(function(x) { return x.id === data.activeProfileId; }) || profiles[0];
+          if (p.type === 'xtream' && p.serverUrl && p.username && p.password) {
+            switchSource('xtream');
+            document.getElementById('xtName').value = p.name || 'Xtream Hesabım';
+            document.getElementById('xtServer').value = p.serverUrl;
+            document.getElementById('xtUser').value = p.username;
+            document.getElementById('xtPass').value = p.password;
+            sendCommand({
+              type: 'xtream',
+              name: p.name || 'Xtream Hesabım',
+              serverUrl: p.serverUrl,
+              username: p.username,
+              password: p.password
+            });
+            showToast((p.name || 'Xtream') + ' TV\'ye gönderildi!');
+          } else if (p.m3uUrl) {
+            switchSource('m3u');
+            document.getElementById('m3uName').value = p.name || 'IPTV Listem';
+            document.getElementById('m3uUrl').value = p.m3uUrl;
+            sendCommand({ type: 'm3u', name: p.name || 'IPTV Listem', m3uUrl: p.m3uUrl });
+            showToast((p.name || 'M3U') + ' TV\'ye gönderildi!');
+          } else {
+            showToast('Geçersiz yedek formatı');
+          }
+        } catch (e) {
+          showToast('Yedek dosyası okunamadı');
+        }
+      };
+      reader.readAsText(file);
+      evt.target.value = '';
     }
 
     function sendKey(keyCode, key, code) {
