@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alex66 IPTV — Telefon Kumandası & Liste Gönderici</title>
+  <style>
+    :root {
+      --bg: #080b12;
+      --card: #0e1526;
+      --border: #1e2b48;
+      --input: #141e35;
+      --blue: #2563eb;
+      --blue-hi: #3b82f6;
+      --green: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand span { color: #60a5fa; }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(59,130,246,0.16);
+      border: 1px solid rgba(96,165,250,0.4);
+      color: #93c5fd;
+    }
+    .badge.ok {
+      background: rgba(16,185,129,0.16);
+      border-color: rgba(52,211,153,0.4);
+      color: #6ee7b7;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 11px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      border-color: var(--blue-hi);
+      color: #fff;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .subtabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+      margin-top: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 12px;
+      border: 1px solid #26375e;
+      background: var(--input);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: var(--blue-hi); }
+    .btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      border-radius: 13px;
+      border: 1px solid var(--blue-hi);
+      background: var(--blue);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: #16213b;
+      border-color: #2a3d68;
+      color: #e2e8f0;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 260px;
+      margin: 10px auto 16px auto;
+    }
+    .rbtn {
+      height: 58px;
+      border-radius: 16px;
+      border: 1px solid #2a3d68;
+      background: #141e35;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .rbtn:active { background: var(--blue); }
+    .rbtn.ok {
+      background: var(--blue);
+      border-color: var(--blue-hi);
+    }
+    .row3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .row2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .sbtn {
+      padding: 12px 6px;
+      border-radius: 12px;
+      border: 1px solid #2a3d68;
+      background: #141e35;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sbtn:active { background: var(--blue); color: #fff; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #064e3b;
+      border: 1px solid #34d399;
+      color: #ecfdf5;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      z-index: 99;
+      white-space: nowrap;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">Alex66 <span>IPTV</span></div>
+    <div id="statusBadge" class="badge">Bağlanıyor...</div>
+  </div>
+
+  <div id="pairBox" class="card hidden">
+    <div style="font-weight:800; font-size:15px; margin-bottom:6px;">TV ile Manuel Eşleştir</div>
+    <label>TV Kodu (Örn: A66K7M)</label>
+    <input id="manualCode" placeholder="6 haneli TV kodu" />
+    <label>Güvenlik Anahtarı</label>
+    <input id="manualSec" placeholder="8 haneli anahtar" />
+    <button class="btn" onclick="saveManualPair()">TV'ye Bağlan</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('list', this)">Liste Gönder</button>
+    <button class="tab-btn" onclick="switchTab('remote', this)">Kumanda</button>
+    <button class="tab-btn" onclick="switchTab('search', this)">TV'de Ara</button>
+  </div>
+
+  <!-- TAB 1: LISTE GONDER -->
+  <div id="tab-list" class="card">
+    <div class="subtabs">
+      <button class="tab-btn active" id="subXtBtn" onclick="switchSource('xtream')">Xtream Codes</button>
+      <button class="tab-btn" id="subM3uBtn" onclick="switchSource('m3u')">M3U URL</button>
+    </div>
+
+    <div id="form-xtream">
+      <label>Profil Adı</label>
+      <input id="xtName" value="Xtream Hesabım" />
+      <label>Sunucu URL (Port Dahil)</label>
+      <input id="xtServer" type="url" placeholder="http://sunucu.com:8080" />
+      <label>Kullanıcı Adı</label>
+      <input id="xtUser" placeholder="username" />
+      <label>Şifre</label>
+      <input id="xtPass" type="password" placeholder="••••••" />
+      <button class="btn" onclick="sendXtream()">TV'ye Xtream Gönder</button>
+    </div>
+
+    <div id="form-m3u" class="hidden">
+      <label>Liste Adı</label>
+      <input id="m3uName" value="Benim IPTV Listem" />
+      <label>M3U / M3U8 Bağlantı Adresi</label>
+      <input id="m3uUrl" type="url" placeholder="http://sunucu.com:8080/get.php?..." />
+      <button class="btn" onclick="sendM3u()">TV'ye M3U Gönder</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: KUMANDA -->
+  <div id="tab-remote" class="card hidden">
+    <div class="dpad">
+      <div></div>
+      <button class="rbtn" onclick="sendKey(38,'ArrowUp','ArrowUp')">▲</button>
+      <div></div>
+      <button class="rbtn" onclick="sendKey(37,'ArrowLeft','ArrowLeft')">◀</button>
+      <button class="rbtn ok" onclick="sendKey(13,'Enter','Enter')">OK</button>
+      <button class="rbtn" onclick="sendKey(39,'ArrowRight','ArrowRight')">▶</button>
+      <div></div>
+      <button class="rbtn" onclick="sendKey(40,'ArrowDown','ArrowDown')">▼</button>
+      <div></div>
+    </div>
+
+    <div class="row3">
+      <button class="sbtn" onclick="sendKey(10009,'Escape','Escape')">← Geri</button>
+      <button class="sbtn" onclick="sendNav('home')">Ana Sayfa</button>
+      <button class="sbtn" onclick="sendKey(10252,'MediaPlayPause','MediaPlayPause')">⏯ Oynat/Dur</button>
+    </div>
+    <div class="row3">
+      <button class="sbtn" onclick="sendNav('live')">Canlı TV</button>
+      <button class="sbtn" onclick="sendNav('movies')">Filmler</button>
+      <button class="sbtn" onclick="sendNav('series')">Diziler</button>
+    </div>
+    <div class="row2">
+      <button class="sbtn" onclick="sendKey(412,'MediaRewind','MediaRewind')">⏪ -15 sn</button>
+      <button class="sbtn" onclick="sendKey(417,'MediaFastForward','MediaFastForward')">+15 sn ⏩</button>
+    </div>
+    <div class="row2">
+      <button class="sbtn" onclick="sendKey(427,'ChannelUp','PageUp')">Kanal +</button>
+      <button class="sbtn" onclick="sendKey(428,'ChannelDown','PageDown')">Kanal -</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: TV'DE ARA -->
+  <div id="tab-search" class="card hidden">
+    <label>Film, Dizi veya Kanal Ara</label>
+    <input id="searchInput" placeholder="Örn: Yeşil Yol, Bein Sports..." />
+    <button class="btn" onclick="sendSearch()">TV'de Ara</button>
+    <button class="btn secondary" onclick="clearSearch()">Aramayı Temizle</button>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    var pairCode = '';
+    var pairSec = '';
+
+    function parseHash() {
+      var h = (window.location.hash || '').replace(/^#/, '');
+      var params = new URLSearchParams(h);
+      pairCode = (params.get('code') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      pairSec = (params.get('sec') || '').trim();
+      var badge = document.getElementById('statusBadge');
+      if (pairCode && pairSec) {
+        badge.textContent = 'TV: ' + pairCode;
+        badge.classList.add('ok');
+        document.getElementById('pairBox').classList.add('hidden');
+        sendCommand({ type: 'ping' }, true);
+      } else {
+        badge.textContent = 'Kod Girin';
+        document.getElementById('pairBox').classList.remove('hidden');
+      }
+    }
+
+    function saveManualPair() {
+      var c = document.getElementById('manualCode').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      var s = document.getElementById('manualSec').value.trim();
+      if (!c || !s) return showToast('Kod ve anahtar gerekli');
+      window.location.hash = 'code=' + encodeURIComponent(c) + '&sec=' + encodeURIComponent(s);
+      parseHash();
+    }
+
+    function encodePayload(obj, secret) {
+      var json = JSON.stringify(obj);
+      var bytes = new TextEncoder().encode(json);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i++) {
+        var k = secret.charCodeAt(i % secret.length);
+        bin += String.fromCharCode(bytes[i] ^ k);
+      }
+      return btoa(bin);
+    }
+
+    function sendCommand(cmd, silent) {
+      if (!pairCode || !pairSec) {
+        showToast('Önce TV QR kodunu okutun');
+        return;
+      }
+      var topic = 'alex66_tv_' + pairCode.toLowerCase() + '_' + pairSec;
+      var body = encodePayload(cmd, pairSec);
+      fetch('https://ntfy.sh/' + topic, {
+        method: 'POST',
+        body: body
+      }).then(function(res) {
+        if (!silent) {
+          showToast(res.ok ? 'TV\'ye gönderildi!' : 'Gönderilemedi');
+        }
+      }).catch(function() {
+        if (!silent) showToast('Bağlantı hatası');
+      });
+    }
+
+    function switchTab(name, btn) {
+      document.getElementById('tab-list').classList.add('hidden');
+      document.getElementById('tab-remote').classList.add('hidden');
+      document.getElementById('tab-search').classList.add('hidden');
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      var btns = document.querySelectorAll('.tabs .tab-btn');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function switchSource(src) {
+      document.getElementById('form-xtream').classList.toggle('hidden', src !== 'xtream');
+      document.getElementById('form-m3u').classList.toggle('hidden', src !== 'm3u');
+      document.getElementById('subXtBtn').classList.toggle('active', src === 'xtream');
+      document.getElementById('subM3uBtn').classList.toggle('active', src === 'm3u');
+    }
+
+    function sendXtream() {
+      var name = document.getElementById('xtName').value.trim();
+      var serverUrl = document.getElementById('xtServer').value.trim();
+      var username = document.getElementById('xtUser').value.trim();
+      var password = document.getElementById('xtPass').value.trim();
+      if (!serverUrl || !username || !password) return showToast('Tüm alanları doldurun');
+      sendCommand({ type: 'xtream', name: name, serverUrl: serverUrl, username: username, password: password });
+    }
+
+    function sendM3u() {
+      var name = document.getElementById('m3uName').value.trim();
+      var m3uUrl = document.getElementById('m3uUrl').value.trim();
+      if (!m3uUrl) return showToast('M3U adresi girin');
+      sendCommand({ type: 'm3u', name: name, m3uUrl: m3uUrl });
+    }
+
+    function sendKey(keyCode, key, code) {
+      sendCommand({ type: 'key', keyCode: keyCode, key: key, code: code }, true);
+    }
+
+    function sendNav(section) {
+      sendCommand({ type: 'nav', section: section }, true);
+    }
+
+    function sendSearch() {
+      var q = document.getElementById('searchInput').value.trim();
+      if (!q) return showToast('Aranacak kelime yazın');
+      sendCommand({ type: 'search', query: q });
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      sendCommand({ type: 'search', query: '' });
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window.__tt);
+      window.__tt = setTimeout(function() { t.style.display = 'none'; }, 2200);
+    }
+
+    parseHash();
+  </script>
+</body>
+</html>
